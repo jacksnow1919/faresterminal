@@ -4,31 +4,653 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Fares Terminal</title>
+  <meta name="description" content="Faresterminal: search flights, hotels, car rentals and holiday packages, and get fare alerts for your routes by email." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #0B1F33;
+      --navy-2: #12304d;
+      --blue: #1264E5;
+      --blue-dark: #0d4fb8;
+      --cyan: #35C2FF;
+      --green: #12a150;
+      --ink: #0B1F33;
+      --muted: #5b6b7c;
+      --line: #dde3ea;
+      --bg: #f4f7fb;
+      --white: #fff;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(11, 31, 51, .12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+    .mono { font-family: "Geist Mono", ui-monospace, monospace; }
+
+    /* Header */
+    header.site {
+      background: var(--white);
+      border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .nav { display: flex; align-items: center; gap: 28px; height: 68px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; letter-spacing: -.02em; }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      display: grid; place-items: center; color: #fff;
+    }
+    .logo span.t { color: var(--blue); }
+    .nav-links { display: flex; gap: 4px; }
+    .nav-links a {
+      padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 15px; color: var(--navy-2);
+    }
+    .nav-links a:hover { background: var(--bg); color: var(--blue); }
+    .nav-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 700; cursor: pointer;
+      transition: background .15s, transform .05s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-ghost { background: transparent; color: var(--blue); border: 1.5px solid var(--blue); }
+    .btn-ghost:hover { background: #eef4fe; }
+    .menu-toggle { display: none; background: none; border: 0; cursor: pointer; padding: 6px; }
+
+    /* Hero */
+    .hero {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(53, 194, 255, .28), transparent 40%),
+        radial-gradient(circle at 10% 90%, rgba(18, 100, 229, .45), transparent 45%),
+        var(--navy);
+      color: #fff;
+      padding: 56px 0 120px;
+    }
+    .hero h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; margin: 0 0 12px; letter-spacing: -.03em; font-weight: 800; }
+    .hero p.lead { font-size: 18px; color: #c9d6e3; margin: 0; max-width: 560px; }
+
+    /* Search card */
+    .search-card {
+      background: var(--white); color: var(--ink);
+      border-radius: 18px; box-shadow: var(--shadow);
+      margin-top: -88px; position: relative; z-index: 5;
+    }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 12px; overflow-x: auto; }
+    .tab {
+      background: none; border: 0; cursor: pointer;
+      padding: 16px 18px 14px; font-weight: 700; color: var(--muted);
+      border-bottom: 3px solid transparent; display: flex; gap: 8px; align-items: center; white-space: nowrap;
+    }
+    .tab svg { width: 18px; height: 18px; }
+    .tab[aria-selected="true"] { color: var(--blue); border-bottom-color: var(--blue); }
+    .panel { padding: 20px 22px 24px; }
+    .panel[hidden] { display: none; }
+    .trip-type { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .chip {
+      border: 1.5px solid var(--line); background: #fff; border-radius: 999px;
+      padding: 6px 14px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--navy-2);
+    }
+    .chip[aria-pressed="true"] { border-color: var(--blue); background: #eef4fe; color: var(--blue); }
+    .fields { display: grid; gap: 10px; align-items: stretch; }
+    .fields.flights { grid-template-columns: 1fr auto 1fr 1fr 1fr 1fr auto; }
+    .fields.hotels { grid-template-columns: 2fr 1fr 1fr 1fr auto; }
+    .fields.cars { grid-template-columns: 2fr 1fr 1fr auto; }
+    .fields.packages { grid-template-columns: 1fr 1fr 1fr 1fr 1fr auto; }
+    .field {
+      border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px;
+      display: flex; flex-direction: column; justify-content: center; min-height: 58px; background: #fff;
+    }
+    .field:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(18, 100, 229, .15); }
+    .fields > * { min-width: 0; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .field input, .field select {
+      border: 0; outline: 0; padding: 2px 0 0; font-weight: 600; font-size: 15px; color: var(--ink); background: transparent; width: 100%;
+    }
+    .field input:disabled { color: #a6b1bd; }
+    .swap {
+      align-self: center; width: 38px; height: 38px; border-radius: 50%;
+      border: 1.5px solid var(--line); background: #fff; cursor: pointer; display: grid; place-items: center; color: var(--blue);
+    }
+    .swap:hover { border-color: var(--blue); }
+    .search-btn { min-height: 58px; padding: 0 26px; font-size: 16px; }
+
+    /* Sections */
+    section.block { padding: 56px 0 8px; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 20px; }
+    .section-head h2 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+    .section-head p { margin: 4px 0 0; color: var(--muted); }
+
+    .perks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 32px; }
+    .perk {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px;
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .perk .ic {
+      flex: none; width: 42px; height: 42px; border-radius: 10px; background: #eef4fe; color: var(--blue);
+      display: grid; place-items: center;
+    }
+    .perk h3 { margin: 0 0 2px; font-size: 16px; }
+    .perk p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .dest-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .dest {
+      position: relative; border-radius: var(--radius); overflow: hidden; min-height: 220px; color: #fff;
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; cursor: pointer;
+      border: 0; text-align: left; box-shadow: 0 4px 14px rgba(11, 31, 51, .08);
+      isolation: isolate; background: var(--navy); font: inherit;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .dest:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .dest.wide { grid-column: span 2; }
+    .dest .code { font-family: "Geist Mono", monospace; font-size: 13px; opacity: .85; letter-spacing: .08em; }
+    .dest h3 { margin: 2px 0 2px; font-size: 22px; letter-spacing: -.01em; }
+    .dest p { margin: 0; font-size: 14px; opacity: .9; }
+    .dest .go {
+      position: absolute; top: 14px; right: 14px; background: rgba(255, 255, 255, .18); backdrop-filter: blur(4px);
+      border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700;
+    }
+    .dest .art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+    .dest::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(11, 31, 51, .65), transparent 60%); }
+
+    .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card .tag {
+      align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: #e8f8ef; color: var(--green);
+    }
+    .card h3 { margin: 0; font-size: 19px; }
+    .card p { margin: 0; color: var(--muted); }
+    .card .link { color: var(--blue); font-weight: 700; margin-top: auto; cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+    .card .link:hover { text-decoration: underline; }
+
+    /* Alert banner */
+    .alert-band {
+      margin: 56px 0 0; background: linear-gradient(120deg, var(--blue), #0b4cc0 55%, var(--navy));
+      color: #fff; border-radius: 20px; padding: 36px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; align-items: center;
+    }
+    .alert-band h2 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.02em; }
+    .alert-band p { margin: 0; color: #d7e5fb; }
+    .alert-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
+    .alert-form input {
+      border: 0; border-radius: 10px; padding: 14px; font-weight: 600; min-width: 0;
+    }
+    .alert-form .btn { background: var(--cyan); color: var(--navy); }
+    .alert-form .btn:hover { background: #69d3ff; }
+    .status { min-height: 22px; margin-top: 10px; font-weight: 600; font-size: 14px; }
+    .status.ok { color: #9ff0c3; }
+    .status.err { color: #ffd0d0; }
+
+    /* Footer */
+    footer.site { background: var(--navy); color: #b8c7d6; margin-top: 64px; padding: 48px 0 28px; }
+    .foot-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 30px; }
+    footer h4 { color: #fff; margin: 0 0 12px; font-size: 15px; }
+    footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+    footer a:hover { color: #fff; }
+    footer .logo { color: #fff; margin-bottom: 10px; }
+    footer .logo span.t { color: var(--cyan); }
+    .foot-bottom { border-top: 1px solid rgba(255, 255, 255, .1); margin-top: 36px; padding-top: 20px; font-size: 13px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(11, 31, 51, .55); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; border-radius: 18px; max-width: 460px; width: 100%; padding: 28px; box-shadow: var(--shadow); position: relative; }
+    .modal h3 { margin: 0 0 6px; font-size: 22px; }
+    .modal .summary {
+      background: var(--bg); border-radius: 10px; padding: 12px 14px; margin: 14px 0; font-family: "Geist Mono", monospace; font-size: 14px; word-break: break-word;
+    }
+    .modal input { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 13px; font-weight: 600; margin-bottom: 12px; }
+    .modal input:focus { outline: 0; border-color: var(--blue); }
+    .modal .btn { width: 100%; }
+    .modal .close { position: absolute; top: 12px; right: 12px; background: none; border: 0; font-size: 26px; cursor: pointer; color: var(--muted); line-height: 1; }
+    .modal .status.ok { color: var(--green); }
+    .modal .status.err { color: #c62828; }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .fields.flights { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+      .fields.flights > :nth-child(n+4) { grid-column: 1 / -1; }
+      .fields.hotels, .fields.packages, .fields.cars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fields.hotels > :first-child, .fields.cars > :first-child { grid-column: 1 / -1; }
+      .fields .search-btn { grid-column: 1 / -1; }
+      .perks { grid-template-columns: repeat(2, 1fr); }
+      .dest-grid { grid-template-columns: repeat(2, 1fr); }
+      .cards3 { grid-template-columns: 1fr; }
+      .alert-band { grid-template-columns: 1fr; }
+      .foot-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 760px) {
+      .nav-links { display: none; position: absolute; top: 68px; left: 0; right: 0; background: #fff; flex-direction: column; padding: 10px 20px 16px; border-bottom: 1px solid var(--line); }
+      .nav-links.open { display: flex; }
+      .menu-toggle { display: block; }
+      .nav-right .btn-ghost { display: none; }
+      .alert-form { grid-template-columns: 1fr; }
+      .perks, .dest-grid { grid-template-columns: 1fr; }
+      .dest.wide { grid-column: span 1; }
+      .fields.hotels, .fields.packages, .fields.cars { grid-template-columns: minmax(0, 1fr); }
+      .alert-band { padding: 26px 20px; }
+      .foot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <h1>Welcome to Fares Terminal</h1>
-  <form id="alert-form">
-    <input id="route" type="text" placeholder="Route (e.g. DEL - JFK)" required />
-    <input id="email" type="email" placeholder="Your email" required />
-    <button type="submit">Save Fare Alert</button>
-  </form>
-  <p id="status"></p>
+
+  <header class="site">
+    <div class="wrap nav">
+      <a href="#" class="logo" aria-label="Faresterminal home">
+        <span class="logo-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+        </span>
+        <span>fares<span class="t">terminal</span></span>
+      </a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#search" data-tab="flights">Flights</a>
+        <a href="#search" data-tab="hotels">Hotels</a>
+        <a href="#search" data-tab="cars">Cars</a>
+        <a href="#search" data-tab="packages">Packages</a>
+        <a href="#explore">Explore</a>
+      </nav>
+      <div class="nav-right">
+        <a href="#alerts" class="btn btn-ghost">Fare alerts</a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <h1>Where to next?</h1>
+      <p class="lead">Flights, hotels, car rentals and holiday packages. Tell us your trip once and we'll send you the fares.</p>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <div class="search-card" id="search">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="flights">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Flights
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="hotels">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9a4 4 0 0 0-4-4z"/></svg>Hotels
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="cars">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 6a1.5 1.5 0 0 0-1.4-1h-11a1.5 1.5 0 0 0-1.4 1L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.1-6zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11H5z"/></svg>Cars
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="packages">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 6h-2V3a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2 1 1 0 0 0 2 0h6a1 1 0 0 0 2 0 2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM11 4h2v2h-2V4z"/></svg>Packages
+        </button>
+      </div>
+
+      <!-- Flights -->
+      <form class="panel" data-panel="flights" data-kind="Flight">
+        <div class="trip-type">
+          <button type="button" class="chip" aria-pressed="true" data-trip="Round trip">Round trip</button>
+          <button type="button" class="chip" aria-pressed="false" data-trip="One way">One way</button>
+        </div>
+        <div class="fields flights">
+          <div class="field"><label for="f-from">Leaving from</label><input id="f-from" name="from" placeholder="City or airport" required autocomplete="off" /></div>
+          <button type="button" class="swap" id="swap" aria-label="Swap origin and destination">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
+          </button>
+          <div class="field"><label for="f-to">Going to</label><input id="f-to" name="to" placeholder="City or airport" required autocomplete="off" /></div>
+          <div class="field date"><label for="f-dep">Departing</label><input id="f-dep" name="depart" type="date" required /></div>
+          <div class="field date"><label for="f-ret">Returning</label><input id="f-ret" name="return" type="date" required /></div>
+          <div class="field pax"><label for="f-pax">Travellers, class</label>
+            <select id="f-pax" name="pax">
+              <option>1 adult, Economy</option><option>2 adults, Economy</option><option>3 adults, Economy</option><option>4 adults, Economy</option>
+              <option>1 adult, Premium economy</option><option>2 adults, Premium economy</option>
+              <option>1 adult, Business</option><option>2 adults, Business</option>
+              <option>1 adult, First</option><option>2 adults, First</option>
+            </select>
+          </div>
+          <button class="btn btn-primary search-btn" type="submit">Search</button>
+        </div>
+      </form>
+
+      <!-- Hotels -->
+      <form class="panel" data-panel="hotels" data-kind="Hotel" hidden>
+        <div class="fields hotels">
+          <div class="field"><label for="h-dest">Where to?</label><input id="h-dest" name="to" placeholder="City, area or hotel name" required autocomplete="off" /></div>
+          <div class="field"><label for="h-in">Check-in</label><input id="h-in" name="depart" type="date" required /></div>
+          <div class="field"><label for="h-out">Check-out</label><input id="h-out" name="return" type="date" required /></div>
+          <div class="field"><label for="h-guests">Guests, rooms</label>
+            <select id="h-guests" name="pax">
+              <option>2 guests, 1 room</option><option>1 guest, 1 room</option><option>3 guests, 1 room</option><option>4 guests, 2 rooms</option><option>6 guests, 3 rooms</option>
+            </select>
+          </div>
+          <button class="btn btn-primary search-btn" type="submit">Search</button>
+        </div>
+      </form>
+
+      <!-- Cars -->
+      <form class="panel" data-panel="cars" data-kind="Car" hidden>
+        <div class="fields cars">
+          <div class="field"><label for="c-loc">Pick-up location</label><input id="c-loc" name="to" placeholder="City or airport" required autocomplete="off" /></div>
+          <div class="field"><label for="c-pick">Pick-up date</label><input id="c-pick" name="depart" type="date" required /></div>
+          <div class="field"><label for="c-drop">Drop-off date</label><input id="c-drop" name="return" type="date" required /></div>
+          <button class="btn btn-primary search-btn" type="submit">Search</button>
+        </div>
+      </form>
+
+      <!-- Packages -->
+      <form class="panel" data-panel="packages" data-kind="Package" hidden>
+        <div class="fields packages">
+          <div class="field"><label for="p-from">Leaving from</label><input id="p-from" name="from" placeholder="City or airport" required autocomplete="off" /></div>
+          <div class="field"><label for="p-to">Going to</label><input id="p-to" name="to" placeholder="Destination" required autocomplete="off" /></div>
+          <div class="field"><label for="p-dep">Departing</label><input id="p-dep" name="depart" type="date" required /></div>
+          <div class="field"><label for="p-ret">Returning</label><input id="p-ret" name="return" type="date" required /></div>
+          <div class="field"><label for="p-pax">Travellers</label>
+            <select id="p-pax" name="pax"><option>2 adults</option><option>1 adult</option><option>2 adults, 1 child</option><option>2 adults, 2 children</option><option>4 adults</option></select>
+          </div>
+          <button class="btn btn-primary search-btn" type="submit">Search</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="perks">
+      <div class="perk">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+        <div><h3>Fare alerts</h3><p>Save a route and we'll email you fares for it.</p></div>
+      </div>
+      <div class="perk">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg></div>
+        <div><h3>One trip, one request</h3><p>Flights, stays, cars or a full package.</p></div>
+      </div>
+      <div class="perk">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <div><h3>Real travel help</h3><p>Our travel team reads every request.</p></div>
+      </div>
+      <div class="perk">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <div><h3>Private by default</h3><p>Your email is only used for your trip.</p></div>
+      </div>
+    </div>
+
+    <section class="block" id="explore">
+      <div class="section-head">
+        <div>
+          <h2>Explore popular destinations</h2>
+          <p>Pick a city and we'll fill in the search for you.</p>
+        </div>
+      </div>
+      <div class="dest-grid">
+        <button class="dest wide" data-to="Dubai (DXB)">
+          <svg class="art" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a65b"/><stop offset=".6" stop-color="#c8553d"/><stop offset="1" stop-color="#3a1c32"/></linearGradient></defs><rect width="400" height="220" fill="url(#g1)"/><circle cx="300" cy="80" r="34" fill="#ffd89b" opacity=".8"/><path d="M190 220V60l6-30 6 30v160zM120 220v-90h22v90zM150 220v-120h18v120zM230 220v-100h20v100zM260 220v-70h26v70zM300 220v-60h40v60zM60 220v-50h40v50z" fill="#2a1428" opacity=".85"/></svg>
+          <span class="go">Search →</span>
+          <span class="code">DXB</span><h3>Dubai</h3><p>United Arab Emirates</p>
+        </button>
+        <button class="dest" data-to="London (LHR)">
+          <svg class="art" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d9bc4"/><stop offset="1" stop-color="#1d2f4f"/></linearGradient></defs><rect width="200" height="220" fill="url(#g2)"/><path d="M90 220V70l10-20 10 20v150zM30 220v-60h30v60zM130 220v-80h24v80zM160 220v-40h40v40z" fill="#14223a" opacity=".85"/><circle cx="100" cy="90" r="6" fill="#ffe7a6"/></svg>
+          <span class="go">Search →</span>
+          <span class="code">LHR</span><h3>London</h3><p>United Kingdom</p>
+        </button>
+        <button class="dest" data-to="Bangkok (BKK)">
+          <svg class="art" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb26b"/><stop offset="1" stop-color="#9a2f5a"/></linearGradient></defs><rect width="200" height="220" fill="url(#g3)"/><path d="M100 40l8 40h-16zM80 220v-120l20-20 20 20v120zM40 220v-60l12-14 12 14v60zM136 220v-60l12-14 12 14v60z" fill="#4a1736" opacity=".85"/></svg>
+          <span class="go">Search →</span>
+          <span class="code">BKK</span><h3>Bangkok</h3><p>Thailand</p>
+        </button>
+        <button class="dest" data-to="New York (JFK)">
+          <svg class="art" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35C2FF"/><stop offset="1" stop-color="#0B1F33"/></linearGradient></defs><rect width="200" height="220" fill="url(#g4)"/><path d="M20 220v-90h24v90zM50 220v-130h20v130zM76 220v-160l6-16 6 16v160zM96 220v-110h22v110zM124 220v-140h18v140zM148 220v-80h30v80z" fill="#081726" opacity=".85"/></svg>
+          <span class="go">Search →</span>
+          <span class="code">JFK</span><h3>New York</h3><p>United States</p>
+        </button>
+        <button class="dest" data-to="Singapore (SIN)">
+          <svg class="art" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ee0c2"/><stop offset="1" stop-color="#0d3b4f"/></linearGradient></defs><rect width="200" height="220" fill="url(#g5)"/><path d="M40 220v-110h20v110zM90 220v-110h20v110zM140 220v-110h20v110zM30 104h140v12H30z" fill="#072a38" opacity=".85"/></svg>
+          <span class="go">Search →</span>
+          <span class="code">SIN</span><h3>Singapore</h3><p>Singapore</p>
+        </button>
+        <button class="dest wide" data-to="Paris (CDG)">
+          <svg class="art" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8b6ff"/><stop offset=".55" stop-color="#7a5fc0"/><stop offset="1" stop-color="#231a45"/></linearGradient></defs><rect width="400" height="220" fill="url(#g6)"/><path d="M200 20l6 40 14 70 30 90h-26l-14-50h-20l-14 50h-26l30-90 14-70z" fill="#1a1236" opacity=".85"/><path d="M40 220v-40h60v40zM300 220v-50h70v50z" fill="#1a1236" opacity=".7"/></svg>
+          <span class="go">Search →</span>
+          <span class="code">CDG</span><h3>Paris</h3><p>France</p>
+        </button>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="section-head">
+        <div>
+          <h2>Plan the whole trip</h2>
+          <p>Book it your way: one piece at a time, or all together.</p>
+        </div>
+      </div>
+      <div class="cards3">
+        <div class="card">
+          <span class="tag">Flight + Hotel</span>
+          <h3>Holiday packages</h3>
+          <p>Send us your dates and who's travelling, and we'll put the flight and stay together.</p>
+          <button class="link" data-goto="packages">Plan a package →</button>
+        </div>
+        <div class="card">
+          <span class="tag">Stays</span>
+          <h3>Hotels for every budget</h3>
+          <p>City breaks, beach resorts or a night near the airport.</p>
+          <button class="link" data-goto="hotels">Find a hotel →</button>
+        </div>
+        <div class="card">
+          <span class="tag">On the ground</span>
+          <h3>Car rentals</h3>
+          <p>Pick up at the airport or in town, and drive on your own schedule.</p>
+          <button class="link" data-goto="cars">Rent a car →</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="alert-band" id="alerts">
+      <div>
+        <h2>Never miss a fare drop</h2>
+        <p>Tell us the route you're watching. We'll email you when we find fares for it.</p>
+      </div>
+      <div>
+        <form class="alert-form" id="alert-form">
+          <input id="route" type="text" placeholder="Route, e.g. DEL - JFK" required maxlength="100" aria-label="Route" />
+          <input id="email" type="email" placeholder="Your email" required maxlength="254" aria-label="Email" />
+          <button class="btn" type="submit">Save alert</button>
+        </form>
+        <p class="status" id="status" role="status"></p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <div class="logo"><span class="logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span><span>fares<span class="t">terminal</span></span></div>
+          <p style="margin:0;font-size:14px;max-width:280px">Flights, hotels, cars and holiday packages, with fare alerts for the routes you care about.</p>
+        </div>
+        <div>
+          <h4>Travel</h4>
+          <ul><li><a href="#search" data-tab="flights">Flights</a></li><li><a href="#search" data-tab="hotels">Hotels</a></li><li><a href="#search" data-tab="cars">Car rentals</a></li><li><a href="#search" data-tab="packages">Packages</a></li></ul>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul><li><a href="#explore">Popular destinations</a></li><li><a href="#alerts">Fare alerts</a></li></ul>
+        </div>
+        <div>
+          <h4>Company</h4>
+          <ul><li><a href="#">About us</a></li><li><a href="#">Contact</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li></ul>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>© <span id="year"></span> Faresterminal</span>
+        <span>faresterminal.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Enquiry modal -->
+  <div class="modal-bg" id="modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="close" id="modal-close" aria-label="Close">×</button>
+      <h3 id="modal-title">Almost there</h3>
+      <p style="margin:0;color:var(--muted)">Where should we send fares for this trip?</p>
+      <div class="summary" id="modal-summary"></div>
+      <form id="modal-form">
+        <input id="modal-email" type="email" placeholder="Your email" required maxlength="254" />
+        <button class="btn btn-primary" type="submit">Send me fares</button>
+      </form>
+      <p class="status" id="modal-status" role="status"></p>
+    </div>
+  </div>
 
   <script>
     const SUPABASE_URL = "https://zkpaziutgvgfiylglapb.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QKAVSTqkAUPgHHCLhTuLcQ_Fepaj2uH";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    document.getElementById("alert-form").addEventListener("submit", async (e) => {
+    async function saveRequest(route, email) {
+      const { error } = await db.from("fare_alerts").insert([{ route: route.slice(0, 100), email }]);
+      return error;
+    }
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Tabs
+    const tabs = document.querySelectorAll(".tab");
+    const panels = document.querySelectorAll(".panel");
+    function showTab(name) {
+      tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name));
+      panels.forEach(p => p.hidden = p.dataset.panel !== name);
+    }
+    tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+    document.querySelectorAll("[data-tab]:not(.tab)").forEach(a => a.addEventListener("click", () => {
+      showTab(a.dataset.tab);
+      navLinks.classList.remove("open");
+    }));
+    document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
+      showTab(b.dataset.goto);
+      document.getElementById("search").scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+
+    // Mobile menu
+    const navLinks = document.getElementById("navLinks");
+    const menuToggle = document.getElementById("menuToggle");
+    menuToggle.addEventListener("click", () => {
+      const open = navLinks.classList.toggle("open");
+      menuToggle.setAttribute("aria-expanded", open);
+    });
+    document.querySelectorAll("#navLinks a").forEach(a => a.addEventListener("click", () => navLinks.classList.remove("open")));
+
+    // Dates: no past dates; return/check-out can't be before departure
+    const today = new Date().toISOString().slice(0, 10);
+    document.querySelectorAll('input[type="date"]').forEach(i => i.min = today);
+    panels.forEach(p => {
+      const dep = p.querySelector('[name="depart"]'), ret = p.querySelector('[name="return"]');
+      if (dep && ret) dep.addEventListener("change", () => {
+        ret.min = dep.value || today;
+        if (ret.value && ret.value < dep.value) ret.value = "";
+      });
+    });
+
+    // Trip type
+    const retInput = document.getElementById("f-ret");
+    document.querySelectorAll("[data-trip]").forEach(c => c.addEventListener("click", () => {
+      document.querySelectorAll("[data-trip]").forEach(x => x.setAttribute("aria-pressed", x === c));
+      const oneWay = c.dataset.trip === "One way";
+      retInput.disabled = oneWay;
+      retInput.required = !oneWay;
+      if (oneWay) retInput.value = "";
+    }));
+
+    // Swap
+    document.getElementById("swap").addEventListener("click", () => {
+      const a = document.getElementById("f-from"), b = document.getElementById("f-to");
+      [a.value, b.value] = [b.value, a.value];
+    });
+
+    // Destination cards prefill flight search
+    document.querySelectorAll(".dest").forEach(d => d.addEventListener("click", () => {
+      showTab("flights");
+      document.getElementById("f-to").value = d.dataset.to;
+      document.getElementById("search").scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => document.getElementById("f-from").focus(), 400);
+    }));
+
+    // Search -> enquiry modal
+    const modal = document.getElementById("modal");
+    const modalSummary = document.getElementById("modal-summary");
+    const modalStatus = document.getElementById("modal-status");
+    const modalForm = document.getElementById("modal-form");
+    let pendingRoute = "";
+
+    const fmt = d => d ? new Date(d + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+    function buildSummary(form) {
+      const v = n => (form.querySelector(`[name="${n}"]`)?.value || "").trim();
+      const kind = form.dataset.kind;
+      const dates = [fmt(v("depart")), fmt(v("return"))].filter(Boolean).join("–");
+      if (kind === "Flight" || kind === "Package") {
+        return `${kind}: ${v("from")} → ${v("to")}, ${dates}, ${v("pax")}`;
+      }
+      if (kind === "Hotel") return `Hotel: ${v("to")}, ${dates}, ${v("pax")}`;
+      return `Car: ${v("to")}, ${dates}`;
+    }
+
+    panels.forEach(form => form.addEventListener("submit", e => {
+      e.preventDefault();
+      pendingRoute = buildSummary(form);
+      modalSummary.textContent = pendingRoute;
+      modalStatus.textContent = ""; modalStatus.className = "status";
+      modalForm.hidden = false;
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      setTimeout(() => document.getElementById("modal-email").focus(), 50);
+    }));
+
+    function closeModal() { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); }
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+    modalForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = modalForm.querySelector("button");
+      const email = document.getElementById("modal-email").value.trim();
+      btn.disabled = true; btn.textContent = "Sending…";
+      const error = await saveRequest(pendingRoute, email);
+      btn.disabled = false; btn.textContent = "Send me fares";
+      if (error) {
+        modalStatus.className = "status err";
+        modalStatus.textContent = "Something went wrong. Please try again.";
+        console.error(error);
+      } else {
+        modalStatus.className = "status ok";
+        modalStatus.textContent = `Got it! We'll email fares to ${email}.`;
+        modalForm.hidden = true;
+        modalForm.reset();
+      }
+    });
+
+    // Fare alert band
+    document.getElementById("alert-form").addEventListener("submit", async e => {
       e.preventDefault();
       const route = document.getElementById("route").value.trim();
       const email = document.getElementById("email").value.trim();
       const statusEl = document.getElementById("status");
-
-      const { error } = await db.from("fare_alerts").insert([{ route, email }]);
-      statusEl.textContent = error ? "Error: " + error.message : "Saved to Supabase!";
-      if (!error) e.target.reset();
+      const error = await saveRequest(route, email);
+      statusEl.className = "status " + (error ? "err" : "ok");
+      statusEl.textContent = error ? "Something went wrong. Please try again." : "Alert saved. We'll email you fares for " + route + ".";
+      if (error) console.error(error); else e.target.reset();
     });
   </script>
 </body>
