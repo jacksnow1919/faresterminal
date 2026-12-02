@@ -1,1 +1,35 @@
-<!DOCTYPE html><html><head><title>Fares Terminal</title></head><body><h1>Welcome to Fares Terminal</h1><p>Site live on Cloudflare.</p></body></html> 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fares Terminal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <h1>Welcome to Fares Terminal</h1>
+  <form id="alert-form">
+    <input id="route" type="text" placeholder="Route (e.g. DEL - JFK)" required />
+    <input id="email" type="email" placeholder="Your email" required />
+    <button type="submit">Save Fare Alert</button>
+  </form>
+  <p id="status"></p>
+
+  <script>
+    const SUPABASE_URL = "https://zkpaziutgvgfiylglapb.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QKAVSTqkAUPgHHCLhTuLcQ_Fepaj2uH";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    document.getElementById("alert-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const route = document.getElementById("route").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const statusEl = document.getElementById("status");
+
+      const { error } = await db.from("fare_alerts").insert([{ route, email }]);
+      statusEl.textContent = error ? "Error: " + error.message : "Saved to Supabase!";
+      if (!error) e.target.reset();
+    });
+  </script>
+</body>
+</html>
