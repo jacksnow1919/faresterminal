@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About us | Fares Terminal</title>
+  <meta name="description" content="Faresterminal helps travellers plan flights, hotels, car rentals and holiday packages, with fare alerts by email." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/site.css" />
+</head>
+<body>
+
+  <header class="site">
+    <div class="wrap nav">
+      <a href="index.html" class="logo" aria-label="Faresterminal home">
+        <span class="logo-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+        </span>
+        <span>fares<span class="t">terminal</span></span>
+      </a>
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html#flights">Flights</a>
+        <a href="index.html#hotels">Hotels</a>
+        <a href="index.html#cars">Cars</a>
+        <a href="index.html#packages">Packages</a>
+        <a href="index.html#explore">Explore</a>
+      </nav>
+      <div class="nav-right">
+        <a href="index.html#alerts" class="btn btn-ghost">Fare alerts</a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="page-hero">
+    <div class="wrap">
+      <div class="crumbs"><a href="index.html">Home</a> / About us</div>
+      <h1>About us</h1>
+      <p>We help you plan the trip, then send you the fares.</p>
+    </div>
+  </section>
+
+  <main class="wrap page-body single">
+    <article class="prose">
+      <h2>What Faresterminal does</h2>
+      <p>Faresterminal is a travel agency website for flights, hotels, car rentals and holiday packages. You tell us where you want to go, when, and who is travelling. We look for fares that fit the trip and email them to you.</p>
+      <p>You can also save a route as a fare alert. We'll email you when we find fares for it, so you don't have to keep checking yourself.</p>
+
+      <h2>How it works</h2>
+      <div class="values">
+        <div class="value"><h3>1. Tell us the trip</h3><p>Search a flight, hotel, car or package, then leave your email.</p></div>
+        <div class="value"><h3>2. We look for fares</h3><p>Our travel team checks options for your dates and travellers.</p></div>
+        <div class="value"><h3>3. You decide</h3><p>We email you the fares. Nothing is booked until you say so.</p></div>
+      </div>
+
+      <h2>Our approach</h2>
+      <ul>
+        <li><strong>One request covers the whole trip.</strong> Flight, stay and car can go in a single enquiry.</li>
+        <li><strong>A person reads every request.</strong> Questions go to our travel team, not a bot.</li>
+        <li><strong>Your details stay private.</strong> We use your email for your trip and nothing else. See our <a href="privacy.html">Privacy Policy</a>.</li>
+      </ul>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="index.html#search">Plan a trip</a>
+        <a class="btn btn-ghost" href="contact.html">Contact us</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <div class="logo"><span class="logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span><span>fares<span class="t">terminal</span></span></div>
+          <p style="margin:0;font-size:14px;max-width:280px">Flights, hotels, cars and holiday packages, with fare alerts for the routes you care about.</p>
+        </div>
+        <div>
+          <h4>Travel</h4>
+          <ul><li><a href="index.html#flights">Flights</a></li><li><a href="index.html#hotels">Hotels</a></li><li><a href="index.html#cars">Car rentals</a></li><li><a href="index.html#packages">Packages</a></li></ul>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul><li><a href="index.html#explore">Popular destinations</a></li><li><a href="index.html#alerts">Fare alerts</a></li></ul>
+        </div>
+        <div>
+          <h4>Company</h4>
+          <ul><li><a href="about.html">About us</a></li><li><a href="contact.html">Contact</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li></ul>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>© <span id="year"></span> Faresterminal</span>
+        <span>faresterminal.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+    const navLinks = document.getElementById("navLinks");
+    const menuToggle = document.getElementById("menuToggle");
+    menuToggle.addEventListener("click", () => {
+      const open = navLinks.classList.toggle("open");
+      menuToggle.setAttribute("aria-expanded", open);
+    });
+  </script>
+</body>
+</html>
